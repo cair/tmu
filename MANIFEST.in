@@ -1,3 +1,6 @@
-recursive-include tmu/clause_bank/cuda *.cu
+recursive-include tmu/clause_bank/cuda *.cu *.cuh
 include tmu/logging_example.json
-include tmu/*.so
+recursive-include tmu/lib/src *.c
+recursive-include tmu/lib/include *.h
+recursive-include test *.py
+global-exclude *.so *.pyd *.dll *.o *.pyc

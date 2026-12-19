@@ -79,3 +79,25 @@ If you're looking to contribute or experiment with the codebase, follow these st
    For your projects, simply create a new **branch** and then within the 'examples' folder, create a new project and initiate your development.
 
 ---
+
+### Local validation
+
+Build and install a wheel in a fresh virtual environment, then run the offline
+CPU checks (install `build`, `pytest` and `pytest-socket` as needed):
+
+```sh
+python -m build
+python -m venv /tmp/tmu-wheel
+/tmp/tmu-wheel/bin/python -m pip install dist/*.whl pytest pytest-socket
+/tmp/tmu-wheel/bin/python -I -m pytest --import-mode=importlib test/test_imports.py test/test_cpu_acceptance.py test/test_tensor_convolution.py --disable-socket
+```
+
+With PyCUDA, the CUDA toolkit and an SM80+ GPU, run the focused CUDA regression
+and existing Tensor convolution tests against that installed wheel:
+
+```sh
+CUDA_VISIBLE_DEVICES=0 TMU_RUN_CUDA_TESTS=1 /tmp/tmu-wheel/bin/python -I -m pytest --import-mode=importlib test/test_cuda_context.py test/test_tensor_convolution.py --disable-socket
+```
+
+For GPU acceptance, all tests must pass with zero skips. The default CPU checks
+exclude the legacy tests that download datasets.

@@ -42,7 +42,8 @@ examples = [
 ]
 
 tests = [
-    "pytest"
+    "pytest",
+    "pytest-socket"
 ]
 
 
@@ -88,7 +89,7 @@ include_dir = "tmu/lib/include"
 
 
 [tool.cibuildwheel]
-build = "*"
+build = "cp3{10,11,12,13,14}-*"
 test-skip = ""
 skip = [
     "pp*",
@@ -120,13 +121,13 @@ environment-pass = []
 build-verbosity = ""
 
 before-all = ""
-before-build = "rm -rf build"
+before-build = ""
 repair-wheel-command = ""
 
-test-command = ""
+test-command = "python -I -m pytest --import-mode=importlib {project}/test/test_imports.py {project}/test/test_cpu_acceptance.py {project}/test/test_tensor_convolution.py --disable-socket"
 before-test = ""
 test-requires = []
-test-extras = []
+test-extras = ["tests"]
 
 container-engine = "docker"
 

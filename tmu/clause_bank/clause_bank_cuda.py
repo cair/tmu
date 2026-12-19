@@ -227,8 +227,9 @@ class ClauseBankCudaDevice:
         """Clean up CUDA resources"""
         if hasattr(self, 'cuda_ctx') and self.cuda_ctx is not None:
             try:
-                self.cuda_ctx.pop()
-                self.cuda_ctx.detach() # Detach context from this thread
+                # Operations balance their own pushes. Popping here would remove
+                # whichever context the caller currently owns (possibly Tensor's).
+                self.cuda_ctx.detach()
             except:
                 pass
             self.cuda_ctx = None
@@ -434,18 +435,21 @@ class ClauseBankCudaDevice:
 
     def prepare_X(self, X):
         self._ensure_context()
-        encoded_X = tmu.tools.encode(
-            X,
-            X.shape[0],
-            self.coordinator.number_of_patches,
-            self.coordinator.host.number_of_ta_chunks,
-            self.coordinator.dim,
-            self.coordinator.patch_dim,
-            0
-        )
-        encoded_X_gpu = self._profiler.profile(cuda.mem_alloc, encoded_X.nbytes)
-        self._profiler.profile(cuda.memcpy_htod, encoded_X_gpu, encoded_X)
-        return encoded_X_gpu
+        try:
+            encoded_X = tmu.tools.encode(
+                X,
+                X.shape[0],
+                self.coordinator.number_of_patches,
+                self.coordinator.host.number_of_ta_chunks,
+                self.coordinator.dim,
+                self.coordinator.patch_dim,
+                0
+            )
+            encoded_X_gpu = self._profiler.profile(cuda.mem_alloc, encoded_X.nbytes)
+            self._profiler.profile(cuda.memcpy_htod, encoded_X_gpu, encoded_X)
+            return encoded_X_gpu
+        finally:
+            self.cuda_ctx.pop()
 
     def prepare_X_autoencoder(self, X_csr, X_csc, active_output):
         X_csr_indptr_gpu = self._profiler.profile(cuda.mem_alloc, X_csr.indptr.nbytes)

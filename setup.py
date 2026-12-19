@@ -3,6 +3,7 @@ from setuptools import setup, find_packages
 from setuptools.command.develop import develop
 from setuptools.command.install import install
 import cffi
+import sys
 import tomli
 from typing import Dict, Any
 
@@ -29,7 +30,7 @@ def build_cffi():
     include_dir = cffi_builder_config.get("include_dir", ".")
 
 
-    flags = cffi_builder_config.get("flags", [])
+    flags = ["/O2"] if sys.platform == "win32" else cffi_builder_config.get("flags", [])
 
     source_content = '\n'.join(s.read_text() for s in sources)
     header_content = '\n'.join(h.read_text() for h in headers)
@@ -41,7 +42,6 @@ def build_cffi():
         include_dirs=[Path(include_dir).absolute()],
         extra_compile_args=flags
     )
-    ffibuilder.compile(verbose=True)
     return ffibuilder
 
 
@@ -75,7 +75,7 @@ class BinaryDistribution(Distribution):
 
 setup(
     include_package_data=True,
-    packages=find_packages(),
+    packages=find_packages(include=["tmu", "tmu.*"]),
     ext_modules=[build_cffi().distutils_extension()],
     classifiers=[
         "Programming Language :: Python :: 3.10",
